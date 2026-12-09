@@ -18,7 +18,7 @@ class Project(models.Model):
         on_delete=models.CASCADE,
         related_name="owned_projects",
     )
-    created_at = models.DateTimeField("дата создания", auto_now_add=True)
+    created_at = models.DateTimeField("дата создания", auto_now_add=True, db_index=True)
     github_url = models.URLField("ссылка на Github", blank=True)
     status = models.CharField(
         "статус проекта",

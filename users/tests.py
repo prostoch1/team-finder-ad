@@ -179,6 +179,35 @@ class UserFilterTests(TestCase):
         participants = list(response.context["participants"])
         self.assertIn(self.other, participants)
 
+    def test_filter_by_authors_of_projects_i_participate_in(self):
+        from projects.models import Project
+
+        project = Project.objects.create(name="Чужой проект", owner=self.other)
+        project.participants.add(self.viewer)
+        self.client.force_login(self.viewer)
+
+        response = self.client.get(
+            reverse("users:list"),
+            {"filter": "owners-of-participating-projects"},
+        )
+        participants = list(response.context["participants"])
+        self.assertIn(self.other, participants)
+        self.assertNotIn(self.author, participants)
+
+    def test_filter_by_users_interested_in_my_projects(self):
+        from projects.models import Project
+
+        project = Project.objects.create(name="Мой проект", owner=self.viewer)
+        self.other.favorites.add(project)
+        self.client.force_login(self.viewer)
+
+        response = self.client.get(
+            reverse("users:list"),
+            {"filter": "interested-in-my-projects"},
+        )
+        participants = list(response.context["participants"])
+        self.assertIn(self.other, participants)
+
     def test_filter_is_ignored_for_anonymous_user(self):
         response = self.client.get(
             reverse("users:list"),
