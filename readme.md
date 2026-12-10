@@ -121,6 +121,7 @@ pip install -r requirements.txt
 docker compose up -d
 python manage.py migrate
 python manage.py seed_demo
+python manage.py seed_users   # 25 пользователей для проверки пагинации
 python manage.py runserver
 ```
 
@@ -154,4 +155,5 @@ python manage.py runserver
 - Админка для управления пользователями и проектами.
 - Проверка уникальности телефона и того, что ссылка ведёт на `github.com`.
 - Команда `seed_demo` для демонстрационных пользователей и проектов.
-- Тесты: `python manage.py test` (36 тестов).
+- Команда `seed_users` для 25 пользователей с проектами.
+- Тесты: `python manage.py test` (37 тестов).

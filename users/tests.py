@@ -303,3 +303,30 @@ class SeedDemoCommandTests(TestCase):
         ):
             user = User.objects.get(email=email)
             self.assertTrue(user.owned_projects.exists())
+
+
+@override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT)
+class SeedUsersCommandTests(TestCase):
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(TEST_MEDIA_ROOT, ignore_errors=True)
+
+    def test_seed_users_is_idempotent(self):
+        from projects.models import Project
+
+        call_command("seed_users", verbosity=0)
+        call_command("seed_users", verbosity=0)
+
+        self.assertEqual(User.objects.count(), 25)
+        self.assertEqual(Project.objects.count(), 25)
+        self.assertEqual(
+            User.objects.values("phone").distinct().count(),
+            25,
+        )
+        for user in User.objects.all():
+            self.assertTrue(user.owned_projects.exists())
+        for project in Project.objects.all():
+            self.assertTrue(
+                project.participants.filter(pk=project.owner_id).exists()
+            )
