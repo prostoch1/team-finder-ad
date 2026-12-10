@@ -68,7 +68,7 @@ def user_detail(request, pk):
 
 
 def participants(request):
-    queryset = User.objects.order_by("id")
+    queryset = User.objects.order_by("-date_joined", "-id")
     active_filter = None
 
     requested_filter = request.GET.get("filter")

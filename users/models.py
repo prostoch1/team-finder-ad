@@ -11,6 +11,8 @@ from django.core.files.base import ContentFile
 from django.db import models
 from PIL import Image, ImageDraw, ImageFont
 
+from team_finder.validators import validate_github_url
+
 
 def _load_avatar_font(size):
     candidates = [
@@ -29,7 +31,10 @@ def _load_avatar_font(size):
 
 
 def generate_avatar_file(letter, size=200):
-    """Рисует первую букву имени на однотонном фоне и возвращает PNG-байты."""
+    """Рисует первую букву имени на однотонном фоне.
+
+    Возвращает PNG-байты готового аватара.
+    """
     hue = random.random()
     red, green, blue = colorsys.hsv_to_rgb(hue, 0.45, 0.62)
     background = (int(red * 255), int(green * 255), int(blue * 255))
@@ -70,9 +75,13 @@ class UserManager(BaseUserManager):
         extra_fields.setdefault("surname", "Admin")
 
         if extra_fields.get("is_staff") is not True:
-            raise ValueError("Суперпользователь должен иметь is_staff=True")
+            raise ValueError(
+                "Суперпользователь должен иметь is_staff=True"
+            )
         if extra_fields.get("is_superuser") is not True:
-            raise ValueError("Суперпользователь должен иметь is_superuser=True")
+            raise ValueError(
+                "Суперпользователь должен иметь is_superuser=True"
+            )
 
         return self.create_user(email, password, **extra_fields)
 
@@ -84,8 +93,18 @@ class User(AbstractUser):
     name = models.CharField("имя", max_length=124)
     surname = models.CharField("фамилия", max_length=124)
     avatar = models.ImageField("аватар", upload_to="avatars/", blank=True)
-    phone = models.CharField("телефон", max_length=12, blank=True)
-    github_url = models.URLField("ссылка на Github", blank=True)
+    phone = models.CharField(
+        "телефон",
+        max_length=12,
+        blank=True,
+        null=True,
+        unique=True,
+    )
+    github_url = models.URLField(
+        "ссылка на Github",
+        blank=True,
+        validators=[validate_github_url],
+    )
     about = models.TextField("описание профиля", max_length=256, blank=True)
     favorites = models.ManyToManyField(
         "projects.Project",
@@ -111,6 +130,8 @@ class User(AbstractUser):
             digits = re.sub(r"\D", "", self.phone)
             if len(digits) == 11 and digits[0] in "78":
                 self.phone = "+7" + digits[1:]
+        else:
+            self.phone = None
 
         if not self.avatar:
             letter = (self.name or self.email or "?")[0].upper()

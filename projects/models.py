@@ -1,13 +1,15 @@
 from django.conf import settings
 from django.db import models
 
+from team_finder.validators import validate_github_url
+
 
 class Project(models.Model):
     STATUS_OPEN = "open"
     STATUS_CLOSED = "closed"
     STATUS_CHOICES = [
-        (STATUS_OPEN, "Open"),
-        (STATUS_CLOSED, "Closed"),
+        (STATUS_OPEN, "Открыт"),
+        (STATUS_CLOSED, "Закрыт"),
     ]
 
     name = models.CharField("название проекта", max_length=200)
@@ -19,7 +21,11 @@ class Project(models.Model):
         related_name="owned_projects",
     )
     created_at = models.DateTimeField("дата создания", auto_now_add=True, db_index=True)
-    github_url = models.URLField("ссылка на Github", blank=True)
+    github_url = models.URLField(
+        "ссылка на Github",
+        blank=True,
+        validators=[validate_github_url],
+    )
     status = models.CharField(
         "статус проекта",
         max_length=6,

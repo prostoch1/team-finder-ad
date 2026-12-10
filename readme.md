@@ -120,6 +120,7 @@ venv\Scripts\activate          # Windows
 pip install -r requirements.txt
 docker compose up -d
 python manage.py migrate
+python manage.py seed_demo
 python manage.py runserver
 ```
 
@@ -131,8 +132,14 @@ python manage.py runserver
 
 ## Учётные данные
 
-- Администратор: `admin@teamfinder.local` / `admin12345` (пароль можно сменить в админке).
-- Тестовые пользователи создаются через страницу регистрации.
+Команда `python manage.py seed_demo` создаёт демо-данные и может запускаться повторно:
+
+- администратор: `admin@teamfinder.local` / `admin12345`;
+- Мария: `maria@yandex.ru` / `password`;
+- Иван: `ivan@example.com` / `password`;
+- Пётр: `petr@example.com` / `password`.
+
+У каждого демо-пользователя есть минимум один проект.
 
 ## Что реализовано
 
@@ -145,4 +152,6 @@ python manage.py runserver
   авторы избранных проектов, авторы проектов, где я участвую,
   кому нравятся мои проекты, участники моих проектов.
 - Админка для управления пользователями и проектами.
-- Тесты: `python manage.py test` (27 тестов).
+- Проверка уникальности телефона и того, что ссылка ведёт на `github.com`.
+- Команда `seed_demo` для демонстрационных пользователей и проектов.
+- Тесты: `python manage.py test` (36 тестов).

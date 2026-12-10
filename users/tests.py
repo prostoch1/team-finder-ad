@@ -1,6 +1,7 @@
 import shutil
 import tempfile
 
+from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -37,6 +38,16 @@ class UserModelTests(TestCase):
         )
         user.refresh_from_db()
         self.assertEqual(user.phone, "+79991234567")
+
+    def test_empty_phone_is_stored_as_null(self):
+        user = User.objects.create_user(
+            email="nophone@example.com",
+            password="password123",
+            name="Без",
+            surname="Телефона",
+        )
+        user.refresh_from_db()
+        self.assertIsNone(user.phone)
 
 
 @override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT)
@@ -127,6 +138,54 @@ class ProfileFormTests(TestCase):
         self.assertFalse(form.is_valid())
         self.assertIn("phone", form.errors)
 
+    def test_phone_must_be_unique(self):
+        User.objects.create_user(
+            email="other-phone@example.com",
+            password="password123",
+            name="Другой",
+            surname="Телефон",
+            phone="+79991234567",
+        )
+        form = ProfileForm(
+            {
+                "name": "Иван",
+                "surname": "Петров",
+                "phone": "89991234567",
+                "about": "",
+                "github_url": "",
+            },
+            instance=self.user,
+        )
+        self.assertFalse(form.is_valid())
+        self.assertIn("phone", form.errors)
+
+    def test_github_url_must_point_to_github(self):
+        form = ProfileForm(
+            {
+                "name": "Иван",
+                "surname": "Петров",
+                "phone": "+79991234567",
+                "about": "",
+                "github_url": "https://gitlab.com/example",
+            },
+            instance=self.user,
+        )
+        self.assertFalse(form.is_valid())
+        self.assertIn("github_url", form.errors)
+
+    def test_github_url_accepts_github(self):
+        form = ProfileForm(
+            {
+                "name": "Иван",
+                "surname": "Петров",
+                "phone": "+79991234567",
+                "about": "",
+                "github_url": "https://github.com/example",
+            },
+            instance=self.user,
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+
 
 @override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT)
 class UserFilterTests(TestCase):
@@ -149,6 +208,11 @@ class UserFilterTests(TestCase):
             name="Другой",
             surname="Пользователь",
         )
+
+    def test_users_are_sorted_newest_first(self):
+        response = self.client.get(reverse("users:list"))
+        participants = list(response.context["participants"])
+        self.assertEqual(participants[0], self.other)
 
     def test_filter_by_favorite_project_authors(self):
         from projects.models import Project
@@ -215,3 +279,27 @@ class UserFilterTests(TestCase):
         )
         self.assertIsNone(response.context["active_filter"])
         self.assertEqual(len(list(response.context["participants"])), 3)
+
+
+@override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT)
+class SeedDemoCommandTests(TestCase):
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(TEST_MEDIA_ROOT, ignore_errors=True)
+
+    def test_seed_demo_is_idempotent(self):
+        call_command("seed_demo", verbosity=0)
+        call_command("seed_demo", verbosity=0)
+
+        self.assertEqual(User.objects.count(), 4)
+        self.assertTrue(
+            User.objects.get(email="admin@teamfinder.local").is_superuser
+        )
+        for email in (
+            "maria@yandex.ru",
+            "ivan@example.com",
+            "petr@example.com",
+        ):
+            user = User.objects.get(email=email)
+            self.assertTrue(user.owned_projects.exists())

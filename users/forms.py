@@ -35,7 +35,9 @@ class RegisterForm(forms.ModelForm):
     def clean_email(self):
         email = self.cleaned_data["email"].lower()
         if User.objects.filter(email=email).exists():
-            raise ValidationError("Пользователь с таким email уже зарегистрирован")
+            raise ValidationError(
+                "Пользователь с таким email уже зарегистрирован"
+            )
         return email
 
     def save(self, commit=True):
@@ -102,6 +104,14 @@ class ProfileForm(forms.ModelForm):
         if not PHONE_RE.match(phone or ""):
             raise ValidationError(
                 "Введите номер в формате +7XXXXXXXXXX или 8XXXXXXXXXX"
+            )
+
+        duplicates = User.objects.filter(phone=phone)
+        if self.instance.pk:
+            duplicates = duplicates.exclude(pk=self.instance.pk)
+        if duplicates.exists():
+            raise ValidationError(
+                "Этот номер телефона уже используется"
             )
         return phone
 

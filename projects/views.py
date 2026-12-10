@@ -62,6 +62,7 @@ def create_project(request):
         project = form.save(commit=False)
         project.owner = request.user
         project.save()
+        project.participants.add(request.user)
         return redirect("projects:detail", pk=project.pk)
 
     return render(
@@ -92,7 +93,10 @@ def edit_project(request, pk):
 @require_POST
 def complete_project(request, pk):
     if not request.user.is_authenticated:
-        return JsonResponse({"status": "error", "message": "Требуется вход"}, status=401)
+        return JsonResponse(
+            {"status": "error", "message": "Требуется вход"},
+            status=401,
+        )
 
     project = get_object_or_404(Project, pk=pk)
     if project.owner != request.user:
@@ -111,7 +115,10 @@ def complete_project(request, pk):
 @require_POST
 def toggle_participate(request, pk):
     if not request.user.is_authenticated:
-        return JsonResponse({"status": "error", "message": "Требуется вход"}, status=401)
+        return JsonResponse(
+            {"status": "error", "message": "Требуется вход"},
+            status=401,
+        )
 
     project = get_object_or_404(Project, pk=pk)
 
@@ -128,7 +135,10 @@ def toggle_participate(request, pk):
 @require_POST
 def toggle_favorite(request, pk):
     if not request.user.is_authenticated:
-        return JsonResponse({"status": "error", "message": "Требуется вход"}, status=401)
+        return JsonResponse(
+            {"status": "error", "message": "Требуется вход"},
+            status=401,
+        )
 
     project = get_object_or_404(Project, pk=pk)
 

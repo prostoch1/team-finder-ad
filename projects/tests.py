@@ -6,6 +6,7 @@ from django.urls import reverse
 
 from users.models import User
 
+from .forms import ProjectForm
 from .models import Project
 
 TEST_MEDIA_ROOT = tempfile.mkdtemp()
@@ -68,6 +69,30 @@ class ProjectViewTests(TestCase):
             reverse("projects:detail", args=[project.pk]),
         )
         self.assertEqual(project.owner, self.owner)
+        self.assertIn(self.owner, project.participants.all())
+
+    def test_create_project_rejects_non_github_url(self):
+        self.client.force_login(self.owner)
+        response = self.client.post(
+            reverse("projects:create"),
+            {
+                "name": "Проект с GitLab",
+                "description": "Описание",
+                "github_url": "https://gitlab.com/example/project",
+                "status": Project.STATUS_OPEN,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("github_url", response.context["form"].errors)
+        self.assertFalse(
+            Project.objects.filter(name="Проект с GitLab").exists()
+        )
+
+    def test_status_field_uses_russian_labels(self):
+        form = ProjectForm()
+        labels = dict(form.fields["status"].choices)
+        self.assertEqual(labels[Project.STATUS_OPEN], "Открыт")
+        self.assertEqual(labels[Project.STATUS_CLOSED], "Закрыт")
 
     def test_edit_project_forbidden_for_non_owner(self):
         self.client.force_login(self.stranger)
@@ -165,6 +190,19 @@ class ProjectViewTests(TestCase):
         self.client.force_login(self.owner)
         response = self.client.get(reverse("projects:favorites"))
         self.assertEqual(list(response.context["projects"]), [])
+
+    def test_favorites_page_always_renders_empty_template(self):
+        self.client.force_login(self.owner)
+
+        response = self.client.get(reverse("projects:favorites"))
+        self.assertContains(response, 'id="empty-favorite-template"')
+
+        self.owner.favorites.add(self.project)
+        response = self.client.get(reverse("projects:favorites"))
+        self.assertContains(
+            response,
+            'id="empty-favorite-template" style="display:none"',
+        )
 
     def test_favorites_page_requires_login(self):
         response = self.client.get(reverse("projects:favorites"))
